@@ -1,8 +1,10 @@
 import can
-from typing import Optional
-from .obd_reading import ObdReading
+from dataclasses import replace
+from typing import Optional, Union
+from .obd_reading import ObdReading, SupportedPids
+from .pids import SUPPORTED_PIDS_REQUESTS
 
-def parse_obd_response(msg: can.Message) -> Optional[ObdReading]:
+def parse_obd_response(msg: can.Message) -> Optional[Union[ObdReading, SupportedPids]]:
     if not (0x7E8 <= msg.arbitration_id <= 0x7EF):
         return None
 
@@ -23,7 +25,24 @@ def parse_obd_response(msg: can.Message) -> Optional[ObdReading]:
     payload_length = max(0, length - 2)
     payload = bytes(data[3:3 + payload_length])
 
-    return decode_pid(pid, payload)
+    if pid in SUPPORTED_PIDS_REQUESTS:
+        pids = decode_supported_pids(pid, payload)
+        if pids is None:
+            return None
+        return SupportedPids(pid, pids, msg.arbitration_id)
+
+    reading = decode_pid(pid, payload)
+    if reading is None:
+        return None
+    return replace(reading, ecu_id=msg.arbitration_id)
+
+
+def decode_supported_pids(base: int, data: bytes):
+    """Decode the 32-bit bitmask: the MSB is PID base+1, the LSB PID base+32."""
+    if len(data) < 4:
+        return None
+    mask = int.from_bytes(data[:4], "big")
+    return frozenset(base + bit + 1 for bit in range(32) if mask & (1 << (31 - bit)))
 
 def decode_pid(pid: int, data: bytes):
     match pid:
