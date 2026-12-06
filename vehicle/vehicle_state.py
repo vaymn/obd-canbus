@@ -24,9 +24,6 @@ class VehicleState:
         self._lock = Lock()
         self._values = {}
 
-    def set_rpm(self, rpm):
-        self.update("rpm", rpm)
-
     def update(self, name, value):
         with self._lock:
             if hasattr(VehicleSnapshot, name):

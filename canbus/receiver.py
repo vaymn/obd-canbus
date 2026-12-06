@@ -24,5 +24,3 @@ class CanReceiver:
 
             except can.CanError as e:
                 print(f"CAN error: {e}")
-            
-            stop_signal.wait(0.001) #1000Hz

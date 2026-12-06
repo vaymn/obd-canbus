@@ -2,11 +2,13 @@
 
 ## Project Structure & Module Organization
 
-`app.py` is the command-line entry point. The application is divided by responsibility: `canbus/` sends and receives CAN frames, `obd/` defines OBD requests and decodes readings, `vehicle/` maintains vehicle state, and `ui/` renders the terminal dashboard. `commands.md` contains CAN setup and replay commands; `docs.md` records protocol notes. There is currently no dedicated test or asset directory.
+`app.py` is the command-line entry point. The application is divided by responsibility: `canbus/` sends and receives CAN frames, `obd/` defines OBD requests and decodes readings, `vehicle/` maintains vehicle state, and `ui/` renders the terminal dashboard. `commands.md` contains CAN setup and replay commands; `docs.md` records protocol notes. Unit tests live in `tests/`.
 
 ## Build, Test, and Development Commands
 
-This repository has no build configuration, dependency manifest, or automated test suite. Install the Python packages used by the code (`python-can` and `rich`) in your environment, then run:
+This repository has no build configuration. Install dependencies with `pip install -r requirements.txt`, then run:
+
+- `python -m unittest discover -s tests` — run the unit tests.
 
 - `python app.py` — start with the default `socketcan` interface and `vcan0` channel.
 - `python app.py --interface socketcan --channel can0` — connect to a different SocketCAN channel.
@@ -19,7 +21,7 @@ Use Python with four spaces for indentation. Follow the existing naming patterns
 
 ## Testing Guidelines
 
-No tests or test framework are present. When changing protocol decoding or state updates, include representative frame or reading examples in the change description and verify them against the OBD/CAN behavior. Keep any future automated tests in a `tests/` directory and name them `test_*.py`.
+Tests use the standard `unittest` module. When changing protocol decoding or state updates, include representative frame or reading examples in the change description and verify them against the OBD/CAN behavior. Keep any future automated tests in a `tests/` directory and name them `test_*.py`.
 
 ## Commit & Pull Request Guidelines
 
