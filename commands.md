@@ -2,7 +2,7 @@
 
 sudo modprobe can
 sudo modprobe slcan
-sudo modprode can_raw
+sudo modprobe can_raw
 
 sudo slcand -o -c -s6 /dev/ttyACM0 can0
 ### ou
@@ -14,7 +14,7 @@ candump can0
 
 ## VCAN
 
-sudo modprode vcan
+sudo modprobe vcan
 sudo ip link add dev vcan0 type vcan
 sudo ip link set vcan0 up
 
@@ -22,5 +22,5 @@ canplayer -I candump-2026-09-12_152132.log vcan0=can0
 
 ## Dashboard de test
 
-# Dans un autre terminal, lancer le rejeu des réponses OBD simulées
-canplayer -I can_dashboard_test.log vcan0=can0
+# Dans un autre terminal, lancer le simulateur OBD (voir can_simulator/README.md)
+python3 -m can_simulator --scenario city

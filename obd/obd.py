@@ -1,14 +1,6 @@
 import can
-from dataclasses import dataclass
 from typing import Optional
 from .obd_reading import ObdReading
-
-@dataclass
-class ObdResponse:
-    ecu_id: int
-    mode: int
-    pid: int
-    payload: bytes
 
 def parse_obd_response(msg: can.Message) -> Optional[ObdReading]:
     if not (0x7E8 <= msg.arbitration_id <= 0x7EF):
@@ -31,14 +23,7 @@ def parse_obd_response(msg: can.Message) -> Optional[ObdReading]:
     payload_length = max(0, length - 2)
     payload = bytes(data[3:3 + payload_length])
 
-    obd_response = ObdResponse(
-        ecu_id=msg.arbitration_id,
-        mode=mode,
-        pid=pid,
-        payload=payload
-    )
-
-    return decode_pid(obd_response.pid, obd_response.payload)
+    return decode_pid(pid, payload)
 
 def decode_pid(pid: int, data: bytes):
     match pid:

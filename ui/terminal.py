@@ -25,8 +25,8 @@ def render_dashboard(snapshot):
     table.add_column("Information", style="cyan", no_wrap=True)
     table.add_column("Valeur", style="white")
 
-    table.add_row("Vitesse", gauge(snapshot.speed, 200, 40, "km/h", 5))
-    table.add_row("Régime moteur", gauge(snapshot.rpm, 10000, 40, "tr/min", 250))
+    table.add_row("Vitesse", gauge(snapshot.speed, 200, 40, "km/h"))
+    table.add_row("Régime moteur", gauge(snapshot.rpm, 10000, 40, "tr/min"))
     table.add_section()
 
     table.add_row("Température liquide refroidissement", format_value(snapshot.coolant_temp, 1, "°C"))
@@ -45,14 +45,13 @@ def render_dashboard(snapshot):
     return table
 
 
-def gauge(value, maximum, width, unit, step):
+def gauge(value, maximum, width, unit):
     if value is None:
         return Text(f"{'░' * width}  -- {unit}", style="dim")
 
     bounded_value = max(0, min(float(value), maximum))
     filled = round(bounded_value / maximum * width)
     bar = "█" * filled + "░" * (width - filled)
-    scale = f"0 ├{'─' * (width - 2)}┤ {maximum:g}"
 
     result = Text()
     result.append(f"{bar}  ", style="green")
