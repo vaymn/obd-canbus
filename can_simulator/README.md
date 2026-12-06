@@ -42,3 +42,6 @@ List the available profiles with `python3 -m can_simulator --list-scenarios`:
 
 The simulator responds to supported Mode 01 PID requests on functional request
 ID `0x7DF` or physical IDs `0x7E0`–`0x7E7`, using ECU response IDs `0x7E8`–`0x7EF`.
+
+It also answers the "PIDs supported" requests (`0x00`, `0x20`, `0x40`) so the
+dashboard only polls the PIDs listed above.

@@ -23,7 +23,10 @@ class Application:
             self._bus,
             self._vehicle_service
         )
-        self._requestor = requestor.CanRequestor(self._bus)
+        self._requestor = requestor.CanRequestor(
+            self._bus,
+            self._vehicle_service
+        )
 
         self._ui = TerminalUi(self._vehicle_service)
 

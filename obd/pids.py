@@ -28,3 +28,16 @@ PID_DEFINITIONS = (
 )
 
 PIDS = {definition.name: definition.pid for definition in PID_DEFINITIONS}
+
+# Requêtes « PIDs supportés » : chaque réponse couvre les 32 PIDs suivants.
+SUPPORTED_PIDS_REQUESTS = (0x00, 0x20, 0x40)
+
+# Une valeur est considérée périmée si elle n'a pas été rafraîchie depuis
+# STALE_FACTOR fois son intervalle d'interrogation (au minimum MIN_STALE_AGE).
+STALE_FACTOR = 3
+MIN_STALE_AGE = 1.0
+
+PID_MAX_AGE = {
+    definition.name: max(MIN_STALE_AGE, STALE_FACTOR * definition.interval)
+    for definition in PID_DEFINITIONS
+}

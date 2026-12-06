@@ -8,6 +8,21 @@ from .scenarios import SCENARIOS, get_readings
 
 REQUEST_IDS = {0x7DF, *range(0x7E0, 0x7E8)}
 RESPONSE_BASE_ID = 0x7E8
+SUPPORTED_PIDS = frozenset({
+    0x04, 0x05, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11,
+    0x1F, 0x2F, 0x42, 0x46, 0x5C, 0x5E,
+})
+SUPPORTED_PIDS_REQUESTS = (0x00, 0x20, 0x40)
+
+
+def supported_pids_mask(base):
+    """Bitmask for PIDs base+1..base+32; the last bit announces the next range."""
+    mask = 0
+    for pid in range(base + 1, base + 33):
+        announces_next = pid == base + 32 and any(p > pid for p in SUPPORTED_PIDS)
+        if pid in SUPPORTED_PIDS or announces_next:
+            mask |= 1 << (base + 32 - pid)
+    return mask.to_bytes(4, "big")
 
 
 def parse_args():
@@ -33,6 +48,8 @@ def parse_args():
 def encode_pid(pid, readings):
     """Return the raw OBD payload bytes for a supported Mode 01 PID."""
     value = readings
+    if pid in SUPPORTED_PIDS_REQUESTS:
+        return supported_pids_mask(pid)
     if pid == 0x04:
         raw = [round(value["engine_load"] * 255 / 100)]
     elif pid in (0x05, 0x0F, 0x46, 0x5C):

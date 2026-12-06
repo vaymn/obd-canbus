@@ -1,5 +1,6 @@
 import can
 from obd import obd
+from obd.obd_reading import SupportedPids
 from threading import Event
 from vehicle.vehicle_service import VehicleService
 
@@ -17,10 +18,12 @@ class CanReceiver:
                 if msg is None:
                     continue
 
-                reading = obd.parse_obd_response(msg)
+                response = obd.parse_obd_response(msg)
 
-                if reading is not None:
-                    self._vehicle_service.update_reading(reading)
+                if isinstance(response, SupportedPids):
+                    self._vehicle_service.update_supported_pids(response)
+                elif response is not None:
+                    self._vehicle_service.update_reading(response)
 
             except can.CanError as e:
                 print(f"CAN error: {e}")
