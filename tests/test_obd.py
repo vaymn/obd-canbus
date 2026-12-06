@@ -7,33 +7,50 @@ import can
 from can_simulator.__main__ import encode_pid, response_for
 from can_simulator.scenarios import SCENARIOS, get_readings
 from obd.obd import decode_pid, parse_obd_response
-from obd.pids import PID_DEFINITIONS
-
-# Smallest step representable by each PID encoding (SAE J1979 scaling).
-RESOLUTION = {
-    0x04: 100 / 255,
-    0x05: 1,
-    0x0C: 0.25,
-    0x0D: 1,
-    0x0E: 0.5,
-    0x0F: 1,
-    0x10: 0.01,
-    0x11: 100 / 255,
-    0x1F: 1,
-    0x2F: 100 / 255,
-    0x42: 0.001,
-    0x46: 1,
-    0x5C: 1,
-    0x5E: 0.05,
-}
+from obd.pids import PID_DEFINITIONS, PIDS_BY_NUMBER
+from vehicle.vehicle_state import READING_NAMES
 
 SAMPLE_TIMES = (0, 1.5, 7, 30, 95, 400)
 
+# Reference frames written by hand from SAE J1979, independent of obd/pids.py.
+KNOWN_VALUES = {
+    0x04: (bytes([0xFF]), 100.0),
+    0x05: (bytes([0x7B]), 83.0),
+    0x0C: (bytes([0x1A, 0xF8]), 1726.0),
+    0x0D: (bytes([0x32]), 50.0),
+    0x0E: (bytes([0x80]), 0.0),
+    0x0F: (bytes([0x28]), 0.0),
+    0x10: (bytes([0x01, 0x2C]), 3.0),
+    0x11: (bytes([0x80]), 128 * 100 / 255),
+    0x1F: (bytes([0x0E, 0x10]), 3600.0),
+    0x2F: (bytes([0x00]), 0.0),
+    0x42: (bytes([0x37, 0x6E]), 14.19),
+    0x46: (bytes([0x3C]), 20.0),
+    0x5C: (bytes([0x82]), 90.0),
+    0x5E: (bytes([0x00, 0xC8]), 10.0),
+}
 
-class PidCoverageTest(unittest.TestCase):
-    def test_every_polled_pid_has_a_resolution(self):
-        polled = {definition.pid for definition in PID_DEFINITIONS}
-        self.assertEqual(polled, set(RESOLUTION))
+
+class PidTableTest(unittest.TestCase):
+    def test_every_polled_pid_has_a_reference_value(self):
+        self.assertEqual({d.pid for d in PID_DEFINITIONS}, set(KNOWN_VALUES))
+
+    def test_decode_reference_values(self):
+        for pid, (payload, expected) in KNOWN_VALUES.items():
+            with self.subTest(pid=hex(pid)):
+                self.assertAlmostEqual(decode_pid(pid, payload).value, expected, places=6)
+
+    def test_encode_reference_values(self):
+        for pid, (payload, expected) in KNOWN_VALUES.items():
+            with self.subTest(pid=hex(pid)):
+                self.assertEqual(PIDS_BY_NUMBER[pid].encode(expected), payload)
+
+    def test_encode_clamps_out_of_range_values(self):
+        self.assertEqual(PIDS_BY_NUMBER[0x05].encode(-100), bytes([0x00]))
+        self.assertEqual(PIDS_BY_NUMBER[0x1F].encode(10**6), bytes([0xFF, 0xFF]))
+
+    def test_vehicle_snapshot_has_a_field_per_pid(self):
+        self.assertEqual(READING_NAMES, {d.name for d in PID_DEFINITIONS})
 
 
 class RoundTripTest(unittest.TestCase):
@@ -51,7 +68,7 @@ class RoundTripTest(unittest.TestCase):
                         self.assertEqual(reading.name, definition.name)
 
                         expected = readings[definition.name]
-                        tolerance = RESOLUTION[definition.pid] / 2 + 1e-9
+                        tolerance = definition.scale / 2 + 1e-9
                         self.assertLessEqual(abs(reading.value - expected), tolerance)
 
     def test_full_frame_round_trip(self):

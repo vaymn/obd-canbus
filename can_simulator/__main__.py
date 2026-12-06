@@ -3,16 +3,14 @@
 import argparse
 import time
 
+from obd.pids import PIDS_BY_NUMBER, SUPPORTED_PIDS_REQUESTS
+
 from .scenarios import SCENARIOS, get_readings
 
 
 REQUEST_IDS = {0x7DF, *range(0x7E0, 0x7E8)}
 RESPONSE_BASE_ID = 0x7E8
-SUPPORTED_PIDS = frozenset({
-    0x04, 0x05, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11,
-    0x1F, 0x2F, 0x42, 0x46, 0x5C, 0x5E,
-})
-SUPPORTED_PIDS_REQUESTS = (0x00, 0x20, 0x40)
+SUPPORTED_PIDS = frozenset(PIDS_BY_NUMBER)
 
 
 def supported_pids_mask(base):
@@ -47,47 +45,12 @@ def parse_args():
 
 def encode_pid(pid, readings):
     """Return the raw OBD payload bytes for a supported Mode 01 PID."""
-    value = readings
     if pid in SUPPORTED_PIDS_REQUESTS:
         return supported_pids_mask(pid)
-    if pid == 0x04:
-        raw = [round(value["engine_load"] * 255 / 100)]
-    elif pid in (0x05, 0x0F, 0x46, 0x5C):
-        temperature_fields = {
-            0x05: "coolant_temp",
-            0x0F: "intake_temp",
-            0x46: "ambient_temp",
-            0x5C: "oil_temp",
-        }
-        field = temperature_fields[pid]
-        raw = [round(value[field] + 40)]
-    elif pid == 0x0C:
-        rpm = round(value["rpm"] * 4)
-        raw = [(rpm >> 8) & 0xFF, rpm & 0xFF]
-    elif pid == 0x0D:
-        raw = [round(value["speed"])]
-    elif pid == 0x0E:
-        raw = [round((value["ignition_timing"] + 64) * 2)]
-    elif pid == 0x10:
-        maf = round(value["maf"] * 100)
-        raw = [(maf >> 8) & 0xFF, maf & 0xFF]
-    elif pid == 0x11:
-        raw = [round(value["throttle_position"] * 255 / 100)]
-    elif pid == 0x1F:
-        runtime = min(65535, round(value["engine_runtime"]))
-        raw = [(runtime >> 8) & 0xFF, runtime & 0xFF]
-    elif pid == 0x2F:
-        raw = [round(value["fuel_level"] * 255 / 100)]
-    elif pid == 0x42:
-        voltage = round(value["control_voltage"] * 1000)
-        raw = [(voltage >> 8) & 0xFF, voltage & 0xFF]
-    elif pid == 0x5E:
-        rate = round(value["fuel_rate"] * 20)
-        raw = [(rate >> 8) & 0xFF, rate & 0xFF]
-    else:
+    definition = PIDS_BY_NUMBER.get(pid)
+    if definition is None:
         return None
-
-    return bytes(max(0, min(255, byte)) for byte in raw)
+    return definition.encode(readings[definition.name])
 
 
 def response_for(request, pid, payload):
