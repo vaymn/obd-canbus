@@ -3,6 +3,7 @@ from rich.live import Live
 from rich.table import Table
 from rich.text import Text
 from threading import Event
+from obd.pids import PIDS_BY_NAME
 from vehicle.vehicle_service import VehicleService
 
 
@@ -22,21 +23,28 @@ class TerminalUi:
 
 STALE_STYLE = "dim strike"
 
-# (libellé, nom de la valeur, fonction de formatage)
+# (libellé, nom de la valeur, décimales ; None = durée hh:mm:ss).
+# Les unités viennent de la table des PIDs (obd/pids.py).
 DETAIL_ROWS = (
-    ("Température liquide refroidissement", "coolant_temp", lambda v: format_value(v, 1, "°C")),
-    ("Température air admission", "intake_temp", lambda v: format_value(v, 1, "°C")),
-    ("Température huile", "oil_temp", lambda v: format_value(v, 1, "°C")),
-    ("Température extérieure", "ambient_temp", lambda v: format_value(v, 1, "°C")),
-    ("Charge moteur", "engine_load", lambda v: format_value(v, 1, "%")),
-    ("Position accélérateur", "throttle_position", lambda v: format_value(v, 1, "%")),
-    ("Niveau carburant", "fuel_level", lambda v: format_value(v, 1, "%")),
-    ("Tension calculateur", "control_voltage", lambda v: format_value(v, 2, "V")),
-    ("Débit d'air MAF", "maf", lambda v: format_value(v, 2, "g/s")),
-    ("Avance allumage", "ignition_timing", lambda v: format_value(v, 1, "°")),
-    ("Temps moteur", "engine_runtime", lambda v: format_duration(v)),
-    ("Débit carburant", "fuel_rate", lambda v: format_value(v, 2, "L/h")),
+    ("Température liquide refroidissement", "coolant_temp", 1),
+    ("Température air admission", "intake_temp", 1),
+    ("Température huile", "oil_temp", 1),
+    ("Température extérieure", "ambient_temp", 1),
+    ("Charge moteur", "engine_load", 1),
+    ("Position accélérateur", "throttle_position", 1),
+    ("Niveau carburant", "fuel_level", 1),
+    ("Tension calculateur", "control_voltage", 2),
+    ("Débit d'air MAF", "maf", 2),
+    ("Avance allumage", "ignition_timing", 1),
+    ("Temps moteur", "engine_runtime", None),
+    ("Débit carburant", "fuel_rate", 2),
 )
+
+
+def format_reading(name, value, decimals):
+    if decimals is None:
+        return format_duration(value)
+    return format_value(value, decimals, PIDS_BY_NAME[name].unit)
 
 
 def render_dashboard(snapshot):
@@ -44,12 +52,12 @@ def render_dashboard(snapshot):
     table.add_column("Information", style="cyan", no_wrap=True)
     table.add_column("Valeur", style="white")
 
-    table.add_row("Vitesse", gauge(snapshot.speed, 200, 40, "km/h", "speed" in snapshot.stale))
-    table.add_row("Régime moteur", gauge(snapshot.rpm, 10000, 40, "tr/min", "rpm" in snapshot.stale))
+    table.add_row("Vitesse", gauge(snapshot.speed, 200, 40, PIDS_BY_NAME["speed"].unit, "speed" in snapshot.stale))
+    table.add_row("Régime moteur", gauge(snapshot.rpm, 10000, 40, PIDS_BY_NAME["rpm"].unit, "rpm" in snapshot.stale))
     table.add_section()
 
-    for label, name, formatter in DETAIL_ROWS:
-        text = Text(formatter(getattr(snapshot, name)))
+    for label, name, decimals in DETAIL_ROWS:
+        text = Text(format_reading(name, getattr(snapshot, name), decimals))
         if name in snapshot.stale:
             text.stylize(STALE_STYLE)
         table.add_row(label, text)

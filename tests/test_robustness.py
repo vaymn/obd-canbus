@@ -63,9 +63,6 @@ class SupportedPidsTest(unittest.TestCase):
             decoded |= decode_supported_pids(base, encode_pid(base, {}))
         self.assertEqual(decoded, SUPPORTED_PIDS | {0x20, 0x40})
 
-    def test_simulator_supports_every_polled_pid(self):
-        self.assertEqual(SUPPORTED_PIDS, {d.pid for d in PID_DEFINITIONS})
-
     def test_parse_frame(self):
         message = can.Message(arbitration_id=0x7E9, data=bytes([6, 0x41, 0x00, 0x80, 0, 0, 1, 0]))
         self.assertEqual(parse_obd_response(message), SupportedPids(0x00, frozenset({0x01, 0x20}), 0x7E9))

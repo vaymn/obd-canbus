@@ -2,7 +2,8 @@
 
 This directory is a standalone simulator. It answers standard OBD-II Mode 01
 requests with synthetic CAN frames, so the dashboard can be exercised without
-connecting to a vehicle. It does not import code from the rest of the project.
+connecting to a vehicle. It encodes values with the shared PID table in
+`obd/pids.py`, so it must be run from the repository root.
 
 ## Requirements
 
